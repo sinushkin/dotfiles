@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+# Красит курсор kitty по текущей раскладке KDE: ru — зеленоватый, иначе цвет темы.
+set -euo pipefail
+
+RU_COLOR='#5fd787'
+DEFAULT_COLOR='#ced0d6' # cursor из intellij-dark.conf
+
+# Второй экземпляр не нужен.
+exec 9>"$XDG_RUNTIME_DIR/kitty-layout-cursor.lock"
+flock -n 9 || exit 0
+
+kde() {
+    gdbus call --session --dest org.kde.keyboard --object-path /Layouts \
+        --method "org.kde.KeyboardLayouts.$1"
+}
+
+paint() {
+    local ru color sock
+    # Номер раскладки ru в списке KDE, считая с нуля (порядок на машинах разный).
+    ru=$(kde getLayoutsList | grep -oP "\('\K[^']+" | grep -nx ru | cut -d: -f1) || return 0
+    color=$DEFAULT_COLOR
+    if [[ $1 -eq $((ru - 1)) ]]; then
+        color=$RU_COLOR
+    fi
+    for sock in "$XDG_RUNTIME_DIR"/kitty-*; do
+        if [[ -S $sock ]]; then
+            # Сокет мог остаться от уже закрытого kitty — это не повод завершаться.
+            kitten @ --to "unix:$sock" set-colors --all --configured "cursor=$color" || true
+        fi
+    done
+}
+
+if current=$(kde getLayout) && [[ $current =~ uint32\ ([0-9]+) ]]; then
+    paint "${BASH_REMATCH[1]}"
+fi
+
+gdbus monitor --session --dest org.kde.keyboard --object-path /Layouts |
+    while read -r line; do
+        if [[ $line =~ layoutChanged\ \(uint32\ ([0-9]+) ]]; then
+            paint "${BASH_REMATCH[1]}"
+        fi
+    done
