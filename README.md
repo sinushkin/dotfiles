@@ -53,3 +53,7 @@ git add -A && git commit -m "Update settings" && git push
 ```
 
 Конфиг Helix правится в `helix/helix-config-template`: вместо команды переключения раскладки там стоит `@@LAYOUT_RESET_CMD@@`, скрипт подставляет её под конкретную машину.
+
+## Референсы
+
+- [Как сделать терминал в Linux красивым, быстрым и удобным](https://www.youtube.com/watch?v=UzWOX7-Tye8): гайд по кастомизации терминала (kitty, fish, superfile, Neovim)
