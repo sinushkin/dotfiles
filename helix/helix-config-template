@@ -1,0 +1,72 @@
+theme = "jetbrains_dark"
+
+[editor]
+# line-number = "relative"
+mouse = true
+auto-format = true
+bufferline = "multiple"
+end-of-line-diagnostics = "hint"
+
+[editor.inline-diagnostics]
+cursor-line = "warning"
+
+[editor.cursor-shape]
+insert = "bar"
+normal = "block"
+select = "underline"
+
+[editor.lsp]
+display-messages = true
+display-inlay-hints = true
+
+[editor.smart-tab]
+# По умолчанию Tab после непробельного символа не вставляет отступ, а прыгает
+# в конец родительского узла синтаксиса (move_parent_node_end) — в Markdown
+# это обычно конец документа. Выключаем: Tab всегда вставляет отступ.
+enable = false
+
+[editor.auto-save]
+# Требует поддержки focus-событий от терминала:
+# https://github.com/helix-editor/helix/wiki/Terminal-Support
+focus-lost = true
+
+[keys.normal]
+"C-s" = ":write"
+"C-q" = ":quit"
+"C-b" = ":sh cargo build"
+
+[keys.insert]
+# При выходе из insert mode (Esc) принудительно переключаем раскладку
+# клавиатуры на английскую.
+"esc" = [":sh @@LAYOUT_RESET_CMD@@ >/dev/null 2>&1", "normal_mode"]
+
+# Alt+; — альтернативный выход в normal mode, не отпуская руку с
+# "домашнего" положения. В отличие от связки "jk"/"jj" не конфликтует
+# с обычным текстом/кодом (это модификатор+клавиша, а не последовательность
+# двух обычных символов), поэтому никаких воркэраундов для набора текста
+# не требуется. Раскладку клавиатуры при этом тоже переключаем — если
+# нужно выйти в normal mode без переключения раскладки, убери команду ":sh".
+"A-;" = [":sh @@LAYOUT_RESET_CMD@@ >/dev/null 2>&1", "normal_mode"]
+# Тот же Alt+; но раскладка уже переключена на русскую — физическая
+# клавиша ";" в этом случае присылает терминалу "ж".
+"A-ж" = [":sh @@LAYOUT_RESET_CMD@@ >/dev/null 2>&1", "normal_mode"]
+
+# Alt+hjkl как стрелки, не выходя из insert mode.
+# ВАЖНО: терминал не различает левый и правый Alt — модификатор "A-"
+# сработает от любого из них, привязать именно к правому Alt в терминале
+# нельзя (это ограничение терминального протокола ввода, а не Helix).
+"A-h" = "move_char_left"
+"A-j" = "move_visual_line_down"
+"A-k" = "move_visual_line_up"
+"A-l" = "move_char_right"
+
+# y u i o (ряд над h j k l) — Home / PageDown / PageUp / End,
+# по аналогии с блоком навигации на полноразмерной клавиатуре:
+#   y=Home    u=PageDown
+#   h=Left    j=Down
+#   k=Up      i=PageUp
+#   l=Right   o=End
+"A-y" = "goto_line_start"
+"A-u" = "page_down"
+"A-i" = "page_up"
+"A-o" = "goto_line_end_newline"
