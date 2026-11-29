@@ -165,6 +165,16 @@ fi
 
 sed "s|@@LAYOUT_RESET_CMD@@|$LAYOUT_RESET_CMD|g" "$CONFIG_TEMPLATE" > "$HOME/.config/helix/config.toml"
 
+log "Пишу тему ~/.config/helix/themes/jetbrains_dark_layout.toml"
+mkdir -p "$HOME/.config/helix/themes"
+cat > "$HOME/.config/helix/themes/jetbrains_dark_layout.toml" <<'EOF'
+# jetbrains_dark с курсором цвета №253 палитры терминала:
+# в kitty скрипт kitty-layout-cursor делает его зелёным при раскладке ru.
+inherits = "jetbrains_dark"
+
+"ui.cursor.primary" = { fg = "#1e1f22", bg = "253" }
+EOF
+
 log "Пишу ~/.config/helix/languages.toml (rust-analyzer + auto-format)"
 cat > "$HOME/.config/helix/languages.toml" <<'EOF'
 [[language]]

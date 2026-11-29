@@ -1,6 +1,6 @@
 # dotfiles
 
-Мои настройки **kitty** и **Helix**. Садишься за новую машину, запускаешь один скрипт, получаешь привычное окружение.
+Мои настройки **kitty**, **Helix** и **superfile**. Садишься за новую машину, запускаешь один скрипт, получаешь привычное окружение.
 
 ## Быстрый старт
 
@@ -25,6 +25,7 @@ git clone https://github.com/sinushkin/dotfiles.git ~/dotfiles
 cd ~/dotfiles
 ./setup.sh kitty              # только kitty
 ./setup.sh helix              # только Helix
+./setup.sh superfile          # только superfile
 ./setup.sh helix --apt-rust   # Helix: cargo из apt, hx и rust-analyzer с GitHub
 ./setup.sh                    # всё
 ```
@@ -41,7 +42,8 @@ cd ~/dotfiles
 
 | Раздел | Что внутри |
 | --- | --- |
-| [kitty](kitty/) | панели и горячие клавиши, тема IntelliJ Dark, сочетания в русской раскладке, цвет курсора по раскладке |
+| [kitty](kitty/) | панели и горячие клавиши, тема IntelliJ Dark, сочетания в русской раскладке, цвет курсора по раскладке (в том числе в Helix и superfile) |
+| [superfile](superfile/) | файловый менеджер: конфиг, горячие клавиши, тема Catppuccin Mocha |
 | [helix](helix/) | Helix + Rust: конфиг, rust-analyzer, автоформатирование, грамматики, `hx` как редактор по умолчанию |
 
 ## Обновить репозиторий после изменения настроек
@@ -49,6 +51,8 @@ cd ~/dotfiles
 ```bash
 cd ~/dotfiles
 cp ~/.config/kitty/*.conf kitty/
+cp ~/.config/superfile/*.toml superfile/
+cp ~/.config/superfile/theme/catppuccin-mocha-layout.toml superfile/theme/
 git add -A && git commit -m "Update settings" && git push
 ```
 

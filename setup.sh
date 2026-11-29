@@ -1,17 +1,19 @@
 #!/usr/bin/env bash
-# Настройка новой машины (Debian 12/13): kitty и Helix.
+# Настройка новой машины (Debian 12/13): kitty, Helix и superfile.
 #
 #   curl -fsSL https://raw.githubusercontent.com/sinushkin/dotfiles/main/setup.sh | bash
 #
 #   ./setup.sh                      # всё
 #   ./setup.sh kitty                # только kitty
 #   ./setup.sh helix                # только Helix
+#   ./setup.sh superfile            # только superfile
 #   ./setup.sh helix --apt-rust     # Debian 12 и "тонкие" машины
 #   ./setup.sh --apt-rust           # всё, Helix в режиме --apt-rust
 set -euo pipefail
 
 REPO_URL="https://github.com/sinushkin/dotfiles.git"
 CLONE_DIR="$HOME/dotfiles"
+SPF_VERSION="v1.6.1"
 STAMP=$(date +%Y%m%d-%H%M%S)
 
 log() { printf '\n\033[1;32m==>\033[0m %s\n' "$1"; }
@@ -88,31 +90,55 @@ setup_helix() {
     bash "$REPO_DIR/helix/helix-setup.sh" "$@"
 }
 
+setup_superfile() {
+    local src="$REPO_DIR/superfile" conf="$HOME/.config/superfile" f
+    if [[ ! -x $HOME/.local/bin/spf ]] && ! command -v spf >/dev/null 2>&1; then
+        log "Скачиваю superfile $SPF_VERSION"
+        local arch tmp bin
+        arch=$(dpkg --print-architecture)
+        tmp=$(mktemp -d)
+        curl -fsSL "https://github.com/yorukot/superfile/releases/download/$SPF_VERSION/superfile-linux-$SPF_VERSION-$arch.tar.gz" \
+            -o "$tmp/spf.tar.gz"
+        tar xzf "$tmp/spf.tar.gz" -C "$tmp"
+        bin=$(find "$tmp" -type f -name spf)
+        install -D -m 755 "$bin" "$HOME/.local/bin/spf"
+        rm -rf "$tmp"
+    fi
+
+    log "Копирую конфиги superfile в $conf"
+    for f in config.toml hotkeys.toml theme/catppuccin-mocha-layout.toml; do
+        install_file "$src/$f" "$conf/$f"
+    done
+}
+
 main() {
     local source_file=${BASH_SOURCE[0]:-}
     REPO_DIR=""
     if [[ -f $source_file ]]; then
         REPO_DIR=$(cd "$(dirname "$source_file")" && pwd)
     fi
-    if [[ ! -d $REPO_DIR/kitty || ! -d $REPO_DIR/helix ]]; then
+    if [[ ! -d $REPO_DIR/kitty || ! -d $REPO_DIR/helix || ! -d $REPO_DIR/superfile ]]; then
         bootstrap "$@"
     fi
 
     local section=all
     case ${1:-} in
-        kitty | helix | all)
+        kitty | helix | superfile | all)
             section=$1
             shift
             ;;
         "" | --apt-rust) ;;
         *)
-            echo "Использование: $0 [all|kitty|helix] [--apt-rust]" >&2
+            echo "Использование: $0 [all|kitty|helix|superfile] [--apt-rust]" >&2
             exit 2
             ;;
     esac
 
     if [[ $section == all || $section == kitty ]]; then
         setup_kitty
+    fi
+    if [[ $section == all || $section == superfile ]]; then
+        setup_superfile
     fi
     if [[ $section == all || $section == helix ]]; then
         setup_helix "$@"

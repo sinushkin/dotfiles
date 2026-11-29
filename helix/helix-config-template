@@ -1,4 +1,4 @@
-theme = "jetbrains_dark"
+theme = "jetbrains_dark_layout"
 
 [editor]
 # line-number = "relative"

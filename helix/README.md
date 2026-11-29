@@ -8,6 +8,8 @@
 
 Скрипт ставит пакеты, пишет `~/.config/helix/config.toml` из `helix-config-template` и `languages.toml`, собирает грамматики, делает `hx` редактором по умолчанию (`EDITOR`, `update-alternatives`, `sudoers`).
 
+Скрипт также пишет тему `jetbrains_dark_layout`: это `jetbrains_dark`, где основной курсор берёт цвет №253 палитры. В [kitty](../kitty/) он зелёный при раскладке `ru`.
+
 ## Клавиши
 
 | Клавиши | Режим | Действие |

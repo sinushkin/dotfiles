@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # Красит курсор kitty по текущей раскладке KDE: ru — зеленоватый, иначе цвет темы.
+# Вместе с ним меняет цвет №253 палитры: им рисуют свой курсор Helix и superfile.
 set -euo pipefail
 
 RU_COLOR='#5fd787'
@@ -25,18 +26,33 @@ paint() {
     for sock in "$XDG_RUNTIME_DIR"/kitty-*; do
         if [[ -S $sock ]]; then
             # Сокет мог остаться от уже закрытого kitty — это не повод завершаться.
-            kitten @ --to "unix:$sock" set-colors --all --configured "cursor=$color" || true
+            kitten @ --to "unix:$sock" set-colors --all --configured "cursor=$color" "color253=$color" || true
         fi
     done
 }
 
-if current=$(kde getLayout) && [[ $current =~ uint32\ ([0-9]+) ]]; then
-    paint "${BASH_REMATCH[1]}"
-fi
+repaint() {
+    local current
+    if current=$(kde getLayout) && [[ $current =~ uint32\ ([0-9]+) ]]; then
+        paint "${BASH_REMATCH[1]}"
+    fi
+}
 
-gdbus monitor --session --dest org.kde.keyboard --object-path /Layouts |
-    while read -r line; do
-        if [[ $line =~ layoutChanged\ \(uint32\ ([0-9]+) ]]; then
-            paint "${BASH_REMATCH[1]}"
+gdbus monitor --session --dest org.kde.keyboard --object-path /Layouts | {
+    # Новый процесс kitty стартует с цветом темы: красим, когда меняется список сокетов.
+    seen=""
+    while true; do
+        sockets=$(echo "$XDG_RUNTIME_DIR"/kitty-*)
+        if [[ $sockets != "$seen" ]]; then
+            seen=$sockets
+            repaint
+        fi
+        if read -r -t 1 line; then
+            if [[ $line =~ layoutChanged\ \(uint32\ ([0-9]+) ]]; then
+                paint "${BASH_REMATCH[1]}"
+            fi
+        elif (($? <= 128)); then
+            break # gdbus monitor завершился; больше 128 — это таймаут read
         fi
     done
+}
