@@ -11,7 +11,7 @@
 | `ru-layout.conf` | `~/.config/kitty/` | горячие клавиши в русской раскладке |
 | `kitty-layout-cursor` | `~/.local/bin/` | цвет курсора по раскладке |
 
-Автозапуск скрипта: `~/.config/autostart/kitty-layout-cursor.desktop` (создаёт `setup.sh`).
+Автозапуск скрипта: `~/.config/autostart/kitty-layout-cursor.desktop` (создаёт `setup.sh`, только для KDE: `OnlyShowIn=KDE;`).
 
 ## Клавиши
 
@@ -23,7 +23,8 @@
 | `Ctrl+H/J/K/L` | переход между панелями |
 | `Ctrl+Shift+Alt+стрелки` | переход между панелями |
 | `Shift+Alt+стрелки` | переместить панель |
-| `Ctrl+Shift+H` | история вывода (`less`, выход `q`) |
+| `Ctrl+Shift+H` / `L` | предыдущий / следующий таб |
+| `Ctrl+Shift+Y` | история вывода (`less`, выход `q`) |
 | `Ctrl+Shift+G` | вывод последней команды (`less`, выход `q`) |
 
 ## Цвет курсора

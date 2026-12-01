@@ -1,12 +1,14 @@
 #!/usr/bin/env bash
-# Настройка новой машины (Debian 12/13): kitty, Helix и superfile.
+# Настройка новой машины (Debian 12/13): раскладки KDE, kitty, Helix, superfile и keyd.
 #
 #   curl -fsSL https://raw.githubusercontent.com/sinushkin/dotfiles/main/setup.sh | bash
 #
 #   ./setup.sh                      # всё
+#   ./setup.sh kde                  # только раскладки KDE (Ctrl+Space)
 #   ./setup.sh kitty                # только kitty
 #   ./setup.sh helix                # только Helix
 #   ./setup.sh superfile            # только superfile
+#   ./setup.sh keyd                 # только keyd (правый Alt = Esc)
 #   ./setup.sh helix --apt-rust     # Debian 12 и "тонкие" машины
 #   ./setup.sh --apt-rust           # всё, Helix в режиме --apt-rust
 set -euo pipefail
@@ -49,6 +51,36 @@ bootstrap() {
     exec bash "$CLONE_DIR/setup.sh" "$@" </dev/null
 }
 
+setup_kde() {
+    if ! command -v kwriteconfig6 >/dev/null 2>&1; then
+        log "KDE Plasma 6 не найдена, раскладки пропущены"
+        return 0
+    fi
+    local conf=${XDG_CONFIG_HOME:-$HOME/.config}/kxkbrc old
+    old=$(mktemp)
+    if [[ -f $conf ]]; then
+        cp -p "$conf" "$old"
+    fi
+
+    log "Настраиваю раскладки us, ru и переключение по Ctrl+Space и Menu"
+    local pair
+    for pair in LayoutList=us,ru VariantList=, DisplayNames=, \
+        Options=grp:ctrl_space_toggle,grp:menu_toggle ResetOldOptions=true Use=true; do
+        kwriteconfig6 --file kxkbrc --group Layout --key "${pair%%=*}" "${pair#*=}"
+    done
+
+    if [[ -s $old ]] && ! cmp -s "$old" "$conf"; then
+        cp -p "$old" "$conf.bak-$STAMP"
+        log "Прежний файл сохранён: $conf.bak-$STAMP"
+    fi
+    rm -f "$old"
+
+    # KWin перечитывает раскладки по этому сигналу, перезаход не нужен.
+    if [[ -n ${DBUS_SESSION_BUS_ADDRESS:-} ]]; then
+        dbus-send --session --type=signal /Layouts org.kde.keyboard.reloadConfig
+    fi
+}
+
 setup_kitty() {
     local src="$REPO_DIR/kitty" conf="$HOME/.config/kitty" f
     if ! command -v kitty >/dev/null 2>&1 || ! command -v gdbus >/dev/null 2>&1; then
@@ -70,9 +102,12 @@ setup_kitty() {
 Type=Application
 Name=Kitty layout cursor
 Exec="$HOME/.local/bin/kitty-layout-cursor"
+OnlyShowIn=KDE;
 EOF
 
-    if [[ -n ${DBUS_SESSION_BUS_ADDRESS:-} && -n ${XDG_RUNTIME_DIR:-} ]]; then
+    # Скрипту нужна служба раскладок KDE: в других окружениях (LXQt) его не запускаем.
+    if [[ -n ${XDG_RUNTIME_DIR:-} ]] && gdbus call --session --dest org.kde.keyboard \
+        --object-path /Layouts --method org.kde.KeyboardLayouts.getLayout >/dev/null 2>&1; then
         setsid -f "$HOME/.local/bin/kitty-layout-cursor" >/dev/null 2>&1
     fi
     log "kitty настроен. Перезапустите все окна kitty, чтобы включилась подсветка курсора."
@@ -105,10 +140,45 @@ setup_superfile() {
         rm -rf "$tmp"
     fi
 
+    if ! command -v batcat >/dev/null 2>&1; then
+        log "Устанавливаю bat"
+        sudo apt update
+        sudo apt install -y bat
+    fi
+    if ! command -v glow >/dev/null 2>&1; then
+        log "Устанавливаю glow"
+        sudo apt update
+        # В Debian 12 пакета нет: тогда .md в превью показывается как код.
+        sudo apt install -y glow || log "glow не установлен"
+    fi
+    install_file "$src/bat" "$HOME/.local/bin/bat" 755
+
     log "Копирую конфиги superfile в $conf"
     for f in config.toml hotkeys.toml theme/catppuccin-mocha-layout.toml; do
         install_file "$src/$f" "$conf/$f"
     done
+}
+
+setup_keyd() {
+    local src="$REPO_DIR/keyd/default.conf" dst=/etc/keyd/default.conf
+    if ! command -v keyd.rvaiya >/dev/null 2>&1 && ! command -v keyd >/dev/null 2>&1; then
+        log "Устанавливаю keyd"
+        sudo apt update
+        # В Debian 12 пакета нет: это не повод прерывать всю настройку.
+        if ! sudo apt install -y keyd; then
+            log "keyd не установлен, раздел пропущен"
+            return 0
+        fi
+    fi
+
+    if [[ -f $dst ]] && ! cmp -s "$dst" "$src"; then
+        sudo cp -p "$dst" "$dst.bak-$STAMP"
+        log "Прежний файл сохранён: $dst.bak-$STAMP"
+    fi
+    log "Копирую конфиг keyd в $dst и перезапускаю службу"
+    sudo install -D -m 644 "$src" "$dst"
+    sudo systemctl enable keyd
+    sudo systemctl restart keyd
 }
 
 main() {
@@ -117,28 +187,34 @@ main() {
     if [[ -f $source_file ]]; then
         REPO_DIR=$(cd "$(dirname "$source_file")" && pwd)
     fi
-    if [[ ! -d $REPO_DIR/kitty || ! -d $REPO_DIR/helix || ! -d $REPO_DIR/superfile ]]; then
+    if [[ ! -d $REPO_DIR/kitty || ! -d $REPO_DIR/helix || ! -d $REPO_DIR/superfile || ! -d $REPO_DIR/keyd ]]; then
         bootstrap "$@"
     fi
 
     local section=all
     case ${1:-} in
-        kitty | helix | superfile | all)
+        kde | kitty | helix | superfile | keyd | all)
             section=$1
             shift
             ;;
         "" | --apt-rust) ;;
         *)
-            echo "Использование: $0 [all|kitty|helix|superfile] [--apt-rust]" >&2
+            echo "Использование: $0 [all|kde|kitty|helix|superfile|keyd] [--apt-rust]" >&2
             exit 2
             ;;
     esac
 
+    if [[ $section == all || $section == kde ]]; then
+        setup_kde
+    fi
     if [[ $section == all || $section == kitty ]]; then
         setup_kitty
     fi
     if [[ $section == all || $section == superfile ]]; then
         setup_superfile
+    fi
+    if [[ $section == all || $section == keyd ]]; then
+        setup_keyd
     fi
     if [[ $section == all || $section == helix ]]; then
         setup_helix "$@"

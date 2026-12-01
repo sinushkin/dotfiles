@@ -11,6 +11,16 @@
 | `config.toml` | `~/.config/superfile/` | основные настройки |
 | `hotkeys.toml` | `~/.config/superfile/` | горячие клавиши |
 | `theme/catppuccin-mocha-layout.toml` | `~/.config/superfile/theme/` | Catppuccin Mocha с курсором по раскладке |
+| `bat` | `~/.local/bin/` | обёртка над `batcat`: превью `.md` через `glow` |
+
+Скрипт также ставит пакеты `bat` и `glow`.
+
+## Превью
+
+Своей программы для превью в superfile 1.6.1 задать нельзя, но при `code_previewer = "bat"` он вызывает `bat` из `PATH`. Обёртка с этим именем показывает `.md` через `glow`, остальные файлы через `batcat` (тема OneHalfDark). Вне superfile `bat` — это обычный `batcat`.
+
+- `~/.local/bin` должен быть в `PATH`.
+- Ширина для `glow` считается из ширины окна, поэтому в `config.toml` стоят `file_preview_width = 2` и `sidebar_width = 20`. При изменении боковой панели поправьте `SIDEBAR` в обёртке.
 
 ## Клавиши
 

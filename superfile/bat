@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# Обёртка над batcat ради превью .md в superfile: своей команды для превью
+# в superfile нет, но при code_previewer = "bat" он вызывает "bat" из PATH:
+#   bat <файл> --plain --force-colorization --line-range :<строк>
+# Вне superfile это обычный batcat.
+set -euo pipefail
+
+SIDEBAR=22                # sidebar_width из config.toml и его рамка
+GLOW_MARGIN=3             # на столько строки glow длиннее --width
+BG='\e[0;48;2;30;30;46m'   # сброс стиля с фоном темы (file_panel_bg, #1e1e2e)
+
+if [[ $(<"/proc/$PPID/comm") != spf ]]; then
+    exec batcat "$@"
+fi
+
+file=$1
+if [[ ${file,,} != *.md && ${file,,} != *.markdown ]] || ! command -v glow >/dev/null; then
+    exec batcat --theme=OneHalfDark "$@"
+fi
+
+lines=${*: -1}
+# Ширину панели superfile не передаёт. При file_preview_width = 2 это половина
+# окна без боковой панели.
+size=$(stty size </dev/tty)
+width=$(((${size#* } - SIDEBAR) / 2 - GLOW_MARGIN))
+
+# sed, а не head: head закрыл бы канал раньше времени, и glow упал бы с SIGPIPE.
+# \e[0m заменяется: superfile режет по нему текст, чтобы залить фон, и на
+# многострочном выводе glow это сдвигает строки.
+CLICOLOR_FORCE=1 glow --style dark --width "$width" "$file" </dev/null |
+    sed -n "1,${lines#:}{s/\x1b\[0m/${BG//\\e/\\x1b}/g;p}"

@@ -99,7 +99,7 @@ theme = "catppuccin-mocha-layout"
 
 #-- Code Previewer
 # Whether to use the builtin syntax highlighting with chroma or use bat. Values: "" for builtin chroma, "bat" for bat
-code_previewer = ""
+code_previewer = "bat"
 
 #-- Nerd Fonts Support
 # Whether to enable support for Nerd Fonts symbols.
@@ -119,7 +119,7 @@ transparent_background = false
 # Width of the file preview panel will be 1/n of the total width.
 # Values recommended to be in 2–10.
 # Default (0): Use the same width as file picker panel.
-file_preview_width = 0
+file_preview_width = 2
 
 #-- File Preview Border
 # Enable border around the file preview panel for better visual separation.
