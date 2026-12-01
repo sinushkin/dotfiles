@@ -28,6 +28,8 @@ SCRIPT_NAME="$(basename "${BASH_SOURCE[0]}")"
 CONFIG_TEMPLATE="$SCRIPT_DIR/helix-config-template"
 # Проверенный коммит master (30.11.2026).
 HELIX_REV="${HELIX_REV:-ffcec2edeb996a0169ca50e5d3e707cf1a1fb4b4}"
+# Форматтер Markdown. JSON форматирует jq из apt.
+RUMDL_VERSION="v0.3.10"
 
 log() { printf '\n\033[1;32m==>\033[0m %s\n' "$1"; }
 
@@ -170,10 +172,27 @@ build_helix() {
     install_hx_wrapper
 }
 
+install_rumdl() {
+    if command -v rumdl >/dev/null 2>&1 && [[ "$(rumdl --version)" == "rumdl ${RUMDL_VERSION#v}" ]]; then
+        return
+    fi
+    log "Скачиваю rumdl $RUMDL_VERSION"
+    local name url tmp
+    name="rumdl-$RUMDL_VERSION-$(uname -m)-unknown-linux-musl.tar.gz"
+    url="https://github.com/rvben/rumdl/releases/download/$RUMDL_VERSION/$name"
+    tmp=$(mktemp -d)
+    curl -fsSL "$url" -o "$tmp/$name"
+    curl -fsSL "$url.sha256" -o "$tmp/$name.sha256"
+    (cd "$tmp" && sha256sum -c --quiet "$name.sha256")
+    tar xzf "$tmp/$name" -C "$tmp" rumdl
+    sudo install -m 755 "$tmp/rumdl" /usr/local/bin/rumdl
+    rm -rf "$tmp"
+}
+
 if [[ "$USE_APT_RUST" -eq 1 ]]; then
-    log "Устанавливаю пакеты: cargo, rustc, rustfmt, git, curl"
+    log "Устанавливаю пакеты: cargo, rustc, rustfmt, git, curl, jq"
     sudo apt update
-    sudo apt install -y cargo rustc rustfmt git curl
+    sudo apt install -y cargo rustc rustfmt git curl jq
 
     log "Скачиваю Helix (prebuilt-релиз с готовыми грамматиками) с GitHub"
     HELIX_URL=$(gh_asset_url helix-editor/helix 'x86_64-linux\.tar\.xz')
@@ -191,9 +210,9 @@ if [[ "$USE_APT_RUST" -eq 1 ]]; then
     curl -fsSL "$RA_URL" | gunzip -c | sudo tee /usr/local/bin/rust-analyzer > /dev/null
     sudo chmod +x /usr/local/bin/rust-analyzer
 else
-    log "Устанавливаю пакеты: gcc, git, curl"
+    log "Устанавливаю пакеты: gcc, git, curl, jq"
     sudo apt update
-    sudo apt install -y build-essential git curl
+    sudo apt install -y build-essential git curl jq
 
     # rustup мог быть установлен раньше, но ещё не попасть в PATH.
     PATH="$HOME/.cargo/bin:$PATH"
@@ -209,6 +228,8 @@ else
 
     build_helix
 fi
+
+install_rumdl
 
 # Грамматики в ~/.config/helix/runtime (их собирала прежняя версия скрипта)
 # имеют приоритет над /opt/helix/runtime и не подходят новой версии.
@@ -254,12 +275,26 @@ inherits = "jetbrains_dark"
 "ui.highlight" = { bg = "#373b39" }
 EOF
 
-log "Пишу ~/.config/helix/languages.toml (rust-analyzer + auto-format)"
+log "Пишу ~/.config/helix/languages.toml (Rust, JSON, Markdown)"
 cat > "$HOME/.config/helix/languages.toml" <<'EOF'
 [[language]]
 name = "rust"
 language-servers = ["rust-analyzer"]
 auto-format = true
+
+[[language]]
+name = "json"
+auto-format = true
+formatter = { command = "jq", args = ["."] }
+
+[[language]]
+name = "markdown"
+# Без language server: иначе Helix запустит rumdl ещё и как LSP, а он
+# помечает каждую длинную строку.
+language-servers = []
+auto-format = true
+# MD001 выключен, чтобы форматирование не меняло уровни заголовков.
+formatter = { command = "rumdl", args = ["fmt", "--silent", "--disable", "MD001", "-"] }
 EOF
 
 log "Готово. Проверка:"
