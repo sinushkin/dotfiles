@@ -1,14 +1,28 @@
 # Helix + Rust
 
 ```bash
-./setup.sh helix                          # Debian 13: rustup + hx из apt
-./setup.sh helix --apt-rust               # Debian 12 / тонкая машина (только x86_64)
+./setup.sh helix                          # rustup + сборка Helix из исходников
+./setup.sh helix --apt-rust               # тонкая машина: готовый релиз (только x86_64)
 ./helix/helix-setup.sh --host acer        # настроить удалённую машину по ssh
 ```
 
-Скрипт ставит пакеты, пишет `~/.config/helix/config.toml` из `helix-config-template` и `languages.toml`, собирает грамматики, делает `hx` редактором по умолчанию (`EDITOR`, `update-alternatives`, `sudoers`).
+Скрипт ставит пакеты и Helix, пишет `~/.config/helix/config.toml` из `helix-config-template` и `languages.toml`, делает `hx` редактором по умолчанию (`EDITOR`, `update-alternatives`, `sudoers`).
 
-Скрипт также пишет тему `jetbrains_dark_layout`: это `jetbrains_dark`, где основной курсор берёт цвет №253 палитры. В [kitty](../kitty/) он зелёный при раскладке `ru`.
+Скрипт также пишет тему `jetbrains_dark_layout`: это `jetbrains_dark`, где основной курсор берёт цвет №253 палитры (в [kitty](../kitty/) он зелёный при раскладке `ru`), а вхождения символа под курсором подсвечены тёмно-серым (`ui.highlight`).
+
+## Версия
+
+Helix собирается из ветки `master` на проверенном коммите `HELIX_REV` (задан в начале `helix-setup.sh`): в релизе 25.07.1 нет автоподсветки символа.
+
+- Ставится в `/opt/helix`, запускается через `/usr/local/bin/hx`. Прежняя версия остаётся в `/opt/helix.old`.
+- Исходники и результаты сборки лежат в `~/.cache/helix-build`, каталог можно удалить.
+- Обновить: поменять `HELIX_REV` на полный sha нового коммита и запустить `./setup.sh helix`.
+- Пакет `hx` из apt скрипт больше не ставит. Старый `/usr/bin/hx` не понимает новый конфиг, его можно удалить: `sudo apt remove hx`.
+- С `--apt-rust` ставится последний релиз: собрать `master` компилятором из apt нельзя.
+
+## Подсветка символа
+
+Все вхождения переменной (функции, типа) под курсором подсвечиваются сами: их присылает language server, поэтому одноимённая переменная из другой области видимости не подсвечивается. Это настройка `auto-document-highlight` в `[editor.lsp]`. С `--apt-rust` она выключена, там вхождения выделяет `Space h`.
 
 ## Русская раскладка
 

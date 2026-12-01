@@ -1,18 +1,16 @@
 # dotfiles
 
-Мои настройки раскладок **KDE**, **kitty**, **Helix**, **superfile** и **keyd**. Садишься за новую машину, запускаешь один скрипт, получаешь привычное окружение.
-
-## Быстрый старт
-
-Нужны Debian 13 (trixie), `sudo` и `curl`.
+Установить весь стек одной командой (Debian 13, нужен `sudo`):
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/sinushkin/dotfiles/main/setup.sh | bash
+sudo apt update && sudo apt install -y curl && curl -fsSL https://raw.githubusercontent.com/sinushkin/dotfiles/main/setup.sh | bash
 ```
 
-Скрипт клонирует репозиторий в `~/dotfiles` и настраивает всё. Пароль `sudo` он может спросить по ходу работы.
+Мои настройки раскладок **KDE**, **kitty**, **Helix**, **superfile** и **keyd**. Садишься за новую машину, запускаешь одну команду, получаешь привычное окружение. Скрипт клонирует репозиторий в `~/dotfiles` и настраивает всё. Пароль `sudo` он может спросить по ходу работы.
 
-Debian 12 или сервер, куда нужно только зайти и поправить код:
+## Только Helix на сервере
+
+Debian 12 или сервер, куда нужно только зайти и поправить код (нужен `curl`):
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/sinushkin/dotfiles/main/setup.sh | bash -s -- helix --apt-rust

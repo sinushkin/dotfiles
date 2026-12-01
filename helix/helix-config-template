@@ -18,6 +18,8 @@ select = "underline"
 [editor.lsp]
 display-messages = true
 display-inlay-hints = true
+# Подсвечивать все вхождения символа под курсором (есть только в master).
+auto-document-highlight = true
 
 [editor.smart-tab]
 # По умолчанию Tab после непробельного символа не вставляет отступ, а прыгает
